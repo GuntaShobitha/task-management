@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Task Management</title>
+  <style>
+    body { font-family: Arial; padding: 20px; }
+    .user-box { border: 1px solid #ccc; padding: 10px; margin: 10px 0; }
+    .task { padding: 6px; margin: 5px 0; border: 1px solid #aaa; }
+    .completed { text-decoration: line-through; opacity: 0.6; }
+  </style>
+</head>
+<body>
+
+  <h2>Simple Task Manager</h2>
+
+  
+  <label>Current User:</label>
+  <select id="userSelect" onchange="changeUser()"></select>
+
+  <div id="app"></div>
+
+  <script>
+    
+
+    const defaultUsers = [
+      { id: 1, name: "Admin", role: "admin" },
+      { id: 2, name: "Alice", role: "user" },
+      { id: 3, name: "Bob", role: "user" }
+    ];
+
+    const defaultTasks = [
+      { id: 101, title: "Buy groceries", status: "Pending", assignedTo: 2 },
+      { id: 102, title: "Fix bug", status: "Pending", assignedTo: 3 }
+    ];
+
+    let users = JSON.parse(localStorage.getItem("users")) || defaultUsers;
+    let tasks = JSON.parse(localStorage.getItem("tasks")) || defaultTasks;
+    let currentUserId = 1;
+
+    localStorage.setItem("users", JSON.stringify(users));
+    localStorage.setItem("tasks", JSON.stringify(tasks));
+
+   
+
+    function init() {
+      const select = document.getElementById("userSelect");
+      select.innerHTML = "";
+
+      users.forEach(u => {
+        const opt = document.createElement("option");
+        opt.value = u.id;
+        opt.innerText = u.name;
+        select.appendChild(opt);
+      });
+
+      render();
+    }
+
+    
+
+    function render() {
+      const app = document.getElementById("app");
+      app.innerHTML = "";
+
+      const currentUser = users.find(u => u.id == currentUserId);
+
+      if (currentUser.role === "admin") {
+        renderAdmin(app);
+      } else {
+        renderUser(app, currentUser);
+      }
+    }
+
+    function renderUser(app, user) {
+      const box = document.createElement("div");
+      box.className = "user-box";
+      box.innerHTML = `<h3>${user.name}'s Tasks</h3>`;
+
+      tasks
+        .filter(t => t.assignedTo === user.id)
+        .forEach(t => {
+          const div = document.createElement("div");
+          div.className = "task " + (t.status === "Completed" ? "completed" : "");
+          div.innerHTML = `
+            ${t.title} - ${t.status}
+            ${t.status === "Pending" ? 
+              `<button onclick="completeTask(${t.id})">Complete</button>` : ""}
+          `;
+          box.appendChild(div);
+        });
+
+      app.appendChild(box);
+    }
+
+    function renderAdmin(app) {
+      users
+        .filter(u => u.role === "user")
+        .forEach(u => {
+          const box = document.createElement("div");
+          box.className = "user-box";
+          box.innerHTML = `<h3>${u.name}</h3>`;
+
+          tasks
+            .filter(t => t.assignedTo === u.id)
+            .forEach(t => {
+              const div = document.createElement("div");
+              div.className = "task";
+              div.innerHTML = `
+                ${t.title} (${t.status})
+                <select onchange="reassignTask(${t.id}, this.value)">
+                  ${users.filter(x => x.role === "user").map(x =>
+                    `<option value="${x.id}" ${x.id === u.id ? "selected" : ""}>
+                      ${x.name}
+                    </option>`
+                  ).join("")}
+                </select>
+              `;
+              box.appendChild(div);
+            });
+
+          app.appendChild(box);
+        });
+    }
+
+  
+
+    function changeUser() {
+      currentUserId = document.getElementById("userSelect").value;
+      render();
+    }
+
+    function completeTask(taskId) {
+      const task = tasks.find(t => t.id === taskId);
+      task.status = "Completed";
+      save();
+    }
+
+    function reassignTask(taskId, userId) {
+      const task = tasks.find(t => t.id === taskId);
+      task.assignedTo = Number(userId);
+      save();
+    }
+
+    function save() {
+      localStorage.setItem("tasks", JSON.stringify(tasks));
+      render();
+    }
+
+    init();
+  </script>
+
+</body>
+</html>
